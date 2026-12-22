@@ -50,6 +50,6 @@ Execution failed for task ':app:compileDebugKotlin'.
 > Run with --scan to get full insights.
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 1m 35s
+BUILD FAILED in 1m 38s
 24 actionable tasks: 24 executed
 ```
