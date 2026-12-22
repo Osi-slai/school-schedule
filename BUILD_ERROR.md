@@ -12,7 +12,6 @@ e: file:///home/runner/work/school-schedule/school-schedule/project/app/src/main
 ## Последние 40 строк
 
 ```
-> Task :app:parseDebugLocalResources
 > Task :app:processDebugMainManifest
 > Task :app:processDebugManifest
 > Task :app:processDebugManifestForPackage
@@ -29,12 +28,13 @@ e: file:///home/runner/work/school-schedule/school-schedule/project/app/src/main
 > Task :app:checkDebugDuplicateClasses
 > Task :app:mergeDebugNativeLibs NO-SOURCE
 
-> Task :app:compileDebugKotlin FAILED
+> Task :app:compileDebugKotlin
 e: file:///home/runner/work/school-schedule/school-schedule/project/app/src/main/java/ru/school/schedule/MainActivity.kt:182:32 Type mismatch: inferred type is Unit but View! was expected
 e: file:///home/runner/work/school-schedule/school-schedule/project/app/src/main/java/ru/school/schedule/MainActivity.kt:250:16 Type mismatch: inferred type is LinearLayout but Unit was expected
 e: file:///home/runner/work/school-schedule/school-schedule/project/app/src/main/java/ru/school/schedule/MainActivity.kt:255:32 Type mismatch: inferred type is Unit but View! was expected
 e: file:///home/runner/work/school-schedule/school-schedule/project/app/src/main/java/ru/school/schedule/MainActivity.kt:336:16 Type mismatch: inferred type is LinearLayout but Unit was expected
 
+> Task :app:compileDebugKotlin FAILED
 > Task :app:mergeExtDexDebug
 
 FAILURE: Build failed with an exception.
@@ -50,6 +50,6 @@ Execution failed for task ':app:compileDebugKotlin'.
 > Run with --scan to get full insights.
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 1m 41s
+BUILD FAILED in 1m 35s
 24 actionable tasks: 24 executed
 ```
