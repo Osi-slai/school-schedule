@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,19 +19,15 @@ jobs:
       - name: Prepare project
         run: |
           if [ -f settings.gradle.kts ]; then
-            echo "Проект лежит в корне"
             echo "PROJECT_DIR=." >> "$GITHUB_ENV"
           elif ls *.zip > /dev/null 2>&1; then
             ZIP=$(ls -t *.zip | head -n 1)
-            echo "Распаковываю: $ZIP"
             mkdir -p project
             unzip -o -q "$ZIP" -d project
             echo "PROJECT_DIR=project" >> "$GITHUB_ENV"
           else
-            echo "### ОШИБКА: нет ни settings.gradle.kts, ни zip-архива" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          echo "=== содержимое проекта ==="
           ls -la "${PROJECT_DIR:-.}"
 
       - name: Set up JDK 17
@@ -46,18 +45,16 @@ jobs:
             done
           fi
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
-          echo "SDK найден в: $SDK"
           SDKMGR="$(command -v sdkmanager || true)"
           if [ -z "$SDKMGR" ] && [ -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
             SDKMGR="$SDK/cmdline-tools/latest/bin/sdkmanager"
           fi
-          echo "sdkmanager: $SDKMGR"
           if [ -n "$SDKMGR" ]; then
             yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
             "$SDKMGR" "platforms;android-34" "build-tools;34.0.0" "platform-tools" || true
           fi
-          echo "=== установленные платформы ==="
-          ls "$SDK/platforms" 2>/dev/null || echo "нет папки platforms"
+          DIR="${PROJECT_DIR:-.}"
+          echo "sdk.dir=$SDK" > "$DIR/local.properties"
 
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v3
@@ -65,27 +62,40 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build debug APK
-        working-directory: ${{ env.PROJECT_DIR }}
         run: |
+          cd "${PROJECT_DIR:-.}"
           set +e
-          gradle assembleDebug --no-daemon --stacktrace > build.log 2>&1
+          gradle assembleDebug --no-daemon --stacktrace > "$GITHUB_WORKSPACE/build.log" 2>&1
           CODE=$?
+          echo "EXIT_CODE=$CODE" >> "$GITHUB_ENV"
+          exit 0
+
+      - name: Write error file
+        if: env.EXIT_CODE != '0'
+        run: |
           {
-            echo "## Сборка завершилась с кодом $CODE"
+            echo "# Ошибка сборки"
             echo ""
-            echo "```"
-            tail -n 80 build.log
-            echo "```"
-          } >> "$GITHUB_STEP_SUMMARY"
-          if [ $CODE -ne 0 ]; then
-            cat build.log
-            exit $CODE
-          fi
+            echo "Код выхода: $EXIT_CODE"
+            echo ""
+            echo '```'
+            tail -n 150 build.log
+            echo '```'
+          } > BUILD_ERROR.md
+          git config user.name "github-actions[bot]"
+          git config user.email "actions@github.com"
+          git add BUILD_ERROR.md
+          git commit -m "Ошибка сборки" || true
+          git push || true
 
       - name: Upload APK
-        if: success()
+        if: env.EXIT_CODE == '0'
         uses: actions/upload-artifact@v4
         with:
           name: school-schedule-apk
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      - name: Fail if build failed
+        if: env.EXIT_CODE != '0'
+        run: exit 1
